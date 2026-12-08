@@ -1,58 +1,1161 @@
 ---
+// Same page as demo2.astro, rebuilt as HTML: all text, boxes, rules and frames are HTML/CSS/SVG.
+// Only the food photos and the wood texture are image files (public/images/demo3); the brushed rings are SVG.
+// Every length is in cqw (1cqw = 20px of the original 2000px-wide artwork), so it scales like the images did.
+import Rings from '~/components/widgets/Demo3Rings.astro';
 
+// item: [name, price, description on the phone slide, description on the wide menu when its wording or line break differs]
+// '\n' in a description is a forced line break; it is rendered as a real <br> because the build's HTML minifier
+// collapses bare newlines
+const sections = [
+  {
+    title: 'Appetizers',
+    hero: ['nem-nuong', 'Grilled pork sausages with lettuce and dipping sauce'],
+    sides: [
+      ['banh-xeo', 'Crispy turmeric crepe with herbs'],
+      ['cha-gio', 'Fried spring rolls on lettuce with chili sauce'],
+    ],
+    items: [
+      ['Gỏi Cuốn', 13, 'Rice paper rolls with shrimp.'],
+      [
+        'Bánh Xèo',
+        15,
+        'Crispy turmeric crepe with shrimp,\npork, sprouts.',
+        'Crispy turmeric crepe with\nshrimp, pork, sprouts.',
+      ],
+      ['Chả Giò', 15, 'Fried rolls with pork, mushrooms.'],
+      ['Nem Nướng', 12, 'Grilled pork sausages.'],
+      ['Bánh Khọt', 11, 'Small rice flour pancakes with\nshrimp.'],
+    ],
+    wide: 'left:3.3cqw;top:68cqw;width:44.6cqw',
+    rows: {
+      slide: [
+        [2, 0, 0],
+        [-4, -1, 1],
+        [-2, 2, 1],
+        [4, 2, -9],
+        [-4, 11, 2],
+      ],
+      wide: [
+        [1, 4, 2],
+        [-1, 0, 0],
+        [0, 1, 1],
+        [4, 2, -6],
+        [-2, 7, 1],
+      ],
+    },
+  },
+  {
+    title: 'Main',
+    hero: ['pho', 'Bowl of beef pho with herbs and bean sprouts'],
+    sides: [
+      ['bun-thit-nuong', 'Vermicelli bowl with grilled pork'],
+      ['banh-canh-cua', 'Thick noodle soup with crab'],
+    ],
+    items: [
+      ['Phở Bò', 18, 'Rice noodles with sliced beef.'],
+      ['Bún Thịt Nướng', 20, 'Vermicelli noodles topped with\ngrilled pork, fresh vegetables.'],
+      ['Cơm Tấm', 19, 'Broken rice with grilled pork chop.'],
+      ['Bún Bò Huế', 19, 'Spicy beef and pork noodle soup.'],
+      [
+        'Bánh Canh Cua',
+        21,
+        'Thick noodles in a rich crab broth\nwith shrimp, pork.',
+        'Thick noodles in a rich crab\nbroth with shrimp, pork.',
+      ],
+    ],
+    wide: 'left:51.45cqw;top:68cqw;width:44.55cqw',
+    rows: {
+      slide: [
+        [2, 0, 14],
+        [-4, -2, 15],
+        [-2, 2, 15],
+        [4, 2, 6],
+        [-4, 11, 16],
+      ],
+      wide: [
+        [3, 2, 0],
+        [0, -1, 0],
+        [0, 2, -1],
+        [5, 2, -5],
+        [0, 7, -1],
+      ],
+    },
+  },
+  {
+    title: 'Dessert',
+    hero: ['che-thai', 'Bowl of fruit and jelly dessert with coconut milk'],
+    sides: [
+      ['banh-flan', 'Caramel flan with raspberries'],
+      ['che-chuoi', 'Banana pudding with peanuts'],
+    ],
+    items: [
+      ['Bánh Flan', 8, 'Caramel flan made with eggs.'],
+      [
+        'Chè Ba Màu',
+        11,
+        'A sweet dessert with mung beans,\nred beans, coconut milk.',
+        'A sweet dessert with mung\nbeans, red beans, coconut milk.',
+      ],
+      ['Chè Chuối', 9, 'Warm pudding made with bananas.', 'Pudding made with bananas.'],
+      ['Xôi Xoài', 13, 'Rice, mango and coconut cream.', 'Rice, mango and coconut.'],
+      ['Chè Thái', 8, 'Jackfruit, lychee, jelly, and coconut\nmilk.', 'Jackfruit, lychee, jelly, and\ncoconut milk.'],
+    ],
+    wide: 'left:4.4cqw;top:124.15cqw;width:43.3cqw;font-size:.567cqw;--shift:2.17',
+    rows: {
+      slide: [
+        [2, 0, 13],
+        [-4, -1, 14],
+        [-2, 2, 14],
+        [4, 2, 4],
+        [-4, 11, 15],
+      ],
+      wide: [
+        [-3, 3, 5],
+        [-1, -2, 2],
+        [0, 2, 3],
+        [2, 2, 3],
+        [-1, 6, 3],
+      ],
+    },
+  },
+];
+
+// Tap-for-details cards, keyed by the dish name in `items`. A dish without an entry stays plain text.
+// `photo` is a file in public/images/demo3 (its alt text comes from `sections`); dishes without one get a text-only card.
+const details: Record<string, { id: string; photo?: string; blurb: string; ingredients: string[] }> = {
+  'Gỏi Cuốn': {
+    id: 'dish-goi-cuon',
+    blurb: 'Fresh rice paper rolls filled with shrimp, pork, vermicelli and herbs, served with peanut hoisin sauce.',
+    ingredients: [
+      'Rice paper',
+      'Shrimp',
+      'Pork belly',
+      'Rice vermicelli',
+      'Lettuce',
+      'Mint & Thai basil',
+      'Chives',
+      'Peanut hoisin sauce',
+    ],
+  },
+  'Bánh Xèo': {
+    id: 'dish-banh-xeo',
+    photo: 'banh-xeo',
+    blurb:
+      'A crispy rice-flour crepe coloured with turmeric and coconut milk, folded over shrimp, pork and bean sprouts. Wrap pieces in lettuce and herbs, then dip.',
+    ingredients: [
+      'Rice flour',
+      'Turmeric',
+      'Coconut milk',
+      'Shrimp',
+      'Pork belly',
+      'Bean sprouts',
+      'Green onion',
+      'Lettuce & herbs',
+      'Fish sauce dip',
+    ],
+  },
+  'Chả Giò': {
+    id: 'dish-cha-gio',
+    photo: 'cha-gio',
+    blurb:
+      'Crispy fried rolls filled with pork, wood ear mushrooms and glass noodles, served with lettuce, herbs and fish sauce dip.',
+    ingredients: [
+      'Rice paper',
+      'Ground pork',
+      'Wood ear mushrooms',
+      'Glass noodles',
+      'Carrot & taro',
+      'Onion',
+      'Lettuce & herbs',
+      'Fish sauce dip',
+    ],
+  },
+  'Nem Nướng': {
+    id: 'dish-nem-nuong',
+    photo: 'nem-nuong',
+    blurb:
+      'Garlicky pork sausages grilled over charcoal, served with rice paper, fresh herbs and a sweet dipping sauce.',
+    ingredients: [
+      'Ground pork',
+      'Garlic & shallot',
+      'Fish sauce',
+      'Rice paper',
+      'Lettuce & herbs',
+      'Cucumber',
+      'Pickled carrot & daikon',
+      'Dipping sauce',
+    ],
+  },
+  'Bánh Khọt': {
+    id: 'dish-banh-khot',
+    blurb: 'Bite-sized rice flour pancakes, crisp at the edge and soft in the middle, each topped with a shrimp.',
+    ingredients: [
+      'Rice flour',
+      'Coconut milk',
+      'Turmeric',
+      'Shrimp',
+      'Green onion',
+      'Lettuce & herbs',
+      'Fish sauce dip',
+    ],
+  },
+  'Phở Bò': {
+    id: 'dish-pho-bo',
+    photo: 'pho',
+    blurb:
+      'Rice noodles in a clear beef broth simmered for hours with star anise, cinnamon and charred ginger, topped with thin slices of beef.',
+    ingredients: [
+      'Rice noodles',
+      'Beef bone broth',
+      'Rare sliced beef',
+      'Beef brisket',
+      'Onion & scallion',
+      'Cilantro',
+      'Bean sprouts',
+      'Thai basil',
+      'Lime & chili',
+    ],
+  },
+  'Bún Thịt Nướng': {
+    id: 'dish-bun-thit-nuong',
+    photo: 'bun-thit-nuong',
+    blurb:
+      'Cool rice vermicelli under lemongrass-grilled pork, fresh herbs and crushed peanuts, dressed with fish sauce.',
+    ingredients: [
+      'Rice vermicelli',
+      'Lemongrass grilled pork',
+      'Lettuce',
+      'Cucumber',
+      'Mint & herbs',
+      'Pickled carrot & daikon',
+      'Crushed peanuts',
+      'Fried shallots',
+      'Fish sauce dip',
+    ],
+  },
+  'Cơm Tấm': {
+    id: 'dish-com-tam',
+    blurb:
+      'Broken rice with a lemongrass-marinated grilled pork chop, a fried egg and pickles, finished with scallion oil.',
+    ingredients: [
+      'Broken rice',
+      'Grilled pork chop',
+      'Fried egg',
+      'Scallion oil',
+      'Cucumber & tomato',
+      'Pickled carrot & daikon',
+      'Fish sauce dip',
+    ],
+  },
+  'Bún Bò Huế': {
+    id: 'dish-bun-bo-hue',
+    blurb: 'A spicy lemongrass broth from Huế with thick round noodles, beef shank and pork.',
+    ingredients: [
+      'Round rice noodles',
+      'Lemongrass beef broth',
+      'Beef shank',
+      'Pork hock',
+      'Chili oil',
+      'Shrimp paste',
+      'Onion & herbs',
+      'Bean sprouts',
+      'Lime',
+    ],
+  },
+  'Bánh Canh Cua': {
+    id: 'dish-banh-canh-cua',
+    photo: 'banh-canh-cua',
+    blurb: 'Thick, chewy tapioca noodles in a rich crab broth with crab meat, shrimp and pork.',
+    ingredients: [
+      'Tapioca noodles',
+      'Crab broth',
+      'Crab meat',
+      'Shrimp',
+      'Pork',
+      'Green onion & cilantro',
+      'Fried shallots',
+    ],
+  },
+  'Bánh Flan': {
+    id: 'dish-banh-flan',
+    photo: 'banh-flan',
+    blurb: 'Silky Vietnamese caramel custard made with eggs and milk.',
+    ingredients: ['Eggs', 'Milk', 'Condensed milk', 'Caramel', 'Vanilla'],
+  },
+  'Chè Ba Màu': {
+    id: 'dish-che-ba-mau',
+    blurb: 'The three-colour dessert: red beans, mung bean paste and pandan jelly under coconut milk and shaved ice.',
+    ingredients: ['Red beans', 'Mung bean paste', 'Pandan jelly', 'Coconut milk', 'Shaved ice'],
+  },
+  'Chè Chuối': {
+    id: 'dish-che-chuoi',
+    photo: 'che-chuoi',
+    blurb: 'Bananas simmered in coconut milk with tapioca pearls, topped with toasted peanuts.',
+    ingredients: ['Banana', 'Coconut milk', 'Tapioca pearls', 'Sugar', 'Toasted peanuts & sesame'],
+  },
+  'Xôi Xoài': {
+    id: 'dish-xoi-xoai',
+    blurb: 'Sweet coconut sticky rice with ripe mango and coconut cream.',
+    ingredients: ['Sticky rice', 'Ripe mango', 'Coconut cream', 'Sugar', 'Toasted sesame'],
+  },
+  'Chè Thái': {
+    id: 'dish-che-thai',
+    photo: 'che-thai',
+    blurb: 'Jackfruit, lychee and jellies in sweet coconut milk over ice.',
+    ingredients: ['Jackfruit', 'Lychee', 'Longan', 'Pandan & grass jelly', 'Coconut milk', 'Condensed milk', 'Ice'],
+  },
+};
+const photoAlt = Object.fromEntries(sections.flatMap((s) => [s.hero, ...s.sides]));
+// menu photos open the card of the dish they show (a photo with no matching card stays plain)
+const dishByPhoto = Object.fromEntries(Object.entries(details).map(([name, d]) => [d.photo, name]));
+const opener = (name: string) => ({
+  class: 'open',
+  type: 'button',
+  'aria-haspopup': 'dialog',
+  'aria-label': `${name}: photo and ingredients`,
+  'data-dish': details[name].id,
+}) as const;
+const dishCards = sections.flatMap((s) => s.items).filter(([name]) => details[String(name)]);
+
+// The artwork's rows were placed by hand and are not evenly spaced, so each row carries nudges in artwork px:
+// [extra gap above the row, text shift down, price shift down] (see `rows` above)
+const src = (name: string) => `/images/demo3/${name}.avif`;
+const nudge = ([g, t, p]: number[]) => `--g:${g};--t:${t};--p:${p}`;
+
+// where each photo sits on the wide menu: [left, top, diameter] in cqw
+const wideHeroes = [
+  [11.139, 34.789, 23.222],
+  [39.539, 34.789, 23.222],
+  [67.558, 34.758, 23.285],
+];
+const wideSides = [
+  [54.182, 125.132, 17.537],
+  [76.574, 126.074, 17.663],
+  [54.032, 149.232, 17.937],
+  [76.224, 150.174, 17.062],
+  [54.762, 173.312, 16.275],
+  [76.763, 172.963, 16.575],
+];
 ---
 
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Playfair+Display:wght@700;900&family=Poppins:wght@400;600;700&display=swap"
+    />
+    <!-- demo2.css already holds the page reset, the phone/desktop switch and the tab styling -->
     <link rel="stylesheet" href="/styles/demo2.css" />
     <link rel="icon" href="/images/demo2/favicon.ico" type="image/x-icon" />
     <title>Quan Viet</title>
+    <style is:inline>
+      /* phones rubber-band past the page edge: stop the bounce, and keep what shows through dark instead of white */
+      html {
+        background: #212121;
+      }
+      html,
+      body {
+        overscroll-behavior: none;
+      }
+      .swiper-slide,
+      .responsive-image {
+        container-type: inline-size;
+      }
+      .canvas {
+        /* inline-block on the baseline, like demo2's picture: leaves the same few px under it */
+        display: inline-block;
+        width: 100%;
+        position: relative;
+        aspect-ratio: 5 / 13;
+        overflow: hidden;
+        color: #fff;
+        /* Poppins has no Vietnamese glyphs; Be Vietnam Pro fills those in */
+        font-family: Poppins, 'Be Vietnam Pro', sans-serif;
+        /* bare wood texture lifted from the demo2 artwork */
+        background: #212121 url('/images/demo3/wood-slide.avif') 0 0 / 100% 100%;
+      }
+      .responsive-image .canvas {
+        aspect-ratio: 1 / 2;
+        background-image: url('/images/demo3/wood-wide.avif');
+      }
+      .canvas svg {
+        position: absolute;
+        overflow: visible;
+      }
+      .frame {
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+      .burst {
+        width: 20cqw;
+      }
+      .responsive-image .burst {
+        width: 8.6cqw;
+      }
+
+      .brand {
+        position: absolute;
+        top: 14.56cqw;
+        left: 0.45cqw;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        text-transform: uppercase;
+        font:
+          900 10.27cqw/1 'Playfair Display',
+          serif;
+        color: #ffde59;
+      }
+      .responsive-image .brand {
+        top: 17.21cqw;
+        left: 1.45cqw;
+        font-size: 8.2cqw;
+      }
+
+      /* round photo under a brushed ring that is larger and off-centre */
+      .dish {
+        position: absolute;
+        width: var(--d);
+        height: var(--d);
+        margin: 0;
+      }
+      .dish img {
+        display: block;
+        height: 100%;
+        border-radius: 50%;
+      }
+      .dish .ring {
+        left: -8.98%;
+        top: -8.52%;
+        width: 113.89%;
+        height: 116.2%;
+      }
+      .dish.side .ring {
+        left: -11.88%;
+        top: -10.89%;
+        width: 118.81%;
+        height: 120.79%;
+      }
+
+      .menu {
+        position: absolute;
+        font-size: 1cqw;
+      }
+      .responsive-image .menu {
+        font-size: 0.55cqw;
+        --inset: 0.18em;
+        --drop: -0.115em;
+      }
+      .menu h2 {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        height: 1.55em;
+        margin: 0;
+        padding: 0 0 0.266em calc(var(--shift, 0) * 0.273em);
+        border: 0.036em solid #fff;
+        font:
+          700 7.32em/1 'Playfair Display',
+          serif;
+        color: #ffde59;
+        text-transform: uppercase;
+      }
+      .responsive-image .menu h2 {
+        height: 1.565em;
+        border-width: 0.065em;
+      }
+      .menu ul {
+        margin: 2.2em 0 0 0.4em;
+        padding: 0;
+        list-style: none;
+        transform: translateX(calc(var(--shift, 0) * 1em));
+      }
+      .menu li {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        padding: calc(1.75em + var(--g, 0) * 0.05cqw) 0 1.72em;
+        /* the rule is painted, not a border: browsers round border widths to whole pixels, which shifts the rows */
+        background: linear-gradient(#fff, #fff) bottom / 100% 0.35em no-repeat;
+      }
+      /* diamond caps on both ends of the rule */
+      .menu li::before,
+      .menu li::after {
+        content: '';
+        position: absolute;
+        left: 0.24em;
+        bottom: 0.175em;
+        width: 1.15em;
+        height: 1.15em;
+        background: #fff;
+        transform: translateY(50%) rotate(45deg);
+      }
+      .menu li::after {
+        left: auto;
+        right: 0.24em;
+      }
+      .menu h3 {
+        grid-column: 1 / 3;
+        /* fixed height: the fallback font's taller line box must not push rows apart */
+        height: 1em;
+        margin: 0;
+        font-size: 5.5em;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.015em;
+        transform: translateY(calc(var(--t, 0) * 0.05cqw));
+        color: #ffde59;
+      }
+      .menu p {
+        margin: 0.095em 0 0;
+        font-size: 4.13em;
+        line-height: 1.126;
+        transform: translateY(calc(var(--t, 0) * 0.05cqw));
+      }
+      .menu .price {
+        margin-bottom: var(--drop, 0.11em);
+        padding-right: var(--inset, 0.36em);
+        font-size: 5.6em;
+        font-weight: 600;
+        line-height: 0.7;
+        transform: translateY(calc(var(--p, 0) * 0.05cqw));
+        color: #ffde59;
+      }
+      /* invisible button over the whole row, so the artwork's layout is untouched */
+      .open {
+        position: absolute;
+        inset: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+      }
+      .dish .open {
+        border-radius: 50%;
+      }
+      .open:focus-visible {
+        outline: 0.4em solid #ffde59;
+        outline-offset: 0.4em;
+      }
+
+      body:has(.dish-card[open]) {
+        overflow: hidden;
+      }
+      .dish-card {
+        box-sizing: border-box;
+        width: min(90vw, 26rem);
+        max-height: 90dvh;
+        padding: 0;
+        border: 2px solid #fff;
+        background: #212121 url('/images/demo3/wood-slide.avif') center / cover;
+        color: #fff;
+        font-family: Poppins, 'Be Vietnam Pro', sans-serif;
+        text-align: center;
+      }
+      .dish-card::backdrop {
+        background: rgb(0 0 0 / 0.75);
+      }
+      /* enter from @starting-style, leave via .closing (the script waits for it before close()) */
+      .dish-card,
+      .dish-card::backdrop {
+        transition:
+          transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+          opacity 0.3s;
+      }
+      .dish-card.closing {
+        transform: scale(0.95);
+        opacity: 0;
+      }
+      .dish-card.closing::backdrop {
+        opacity: 0;
+      }
+      @starting-style {
+        .dish-card[open] {
+          transform: scale(0.95);
+          opacity: 0;
+        }
+        .dish-card[open]::backdrop {
+          opacity: 0;
+        }
+      }
+      .dish-card > div {
+        padding: 2.5rem 1.5rem 1.75rem;
+      }
+      .dish-card .handle {
+        display: none;
+      }
+      /* phones: an app-style bottom sheet that slides up and is dragged down to close */
+      @media (max-width: 767px) {
+        .dish-card {
+          width: 100%;
+          max-width: 100%;
+          max-height: 92dvh;
+          margin: auto 0 0;
+          border: 0;
+          border-top: 2px solid #fff;
+          border-radius: 1.25rem 1.25rem 0 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        .dish-card.closing {
+          transform: translateY(100%);
+          opacity: 1;
+        }
+        @starting-style {
+          .dish-card[open] {
+            transform: translateY(100%);
+            opacity: 1;
+          }
+        }
+        .dish-card > div {
+          padding: 2.5rem 1.5rem calc(1.75rem + env(safe-area-inset-bottom));
+        }
+        .dish-card .handle {
+          display: block;
+          position: absolute;
+          top: 0.6rem;
+          left: 50%;
+          width: 2.75rem;
+          height: 0.3rem;
+          margin-left: -1.375rem;
+          border-radius: 1rem;
+          background: rgb(255 255 255 / 0.5);
+        }
+      }
+      .dish-card .dish {
+        position: relative;
+        margin: 0 auto 1.75rem;
+      }
+      .dish-card .ring {
+        position: absolute;
+        overflow: visible;
+      }
+      .dish-card h2 {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1.2;
+        color: #ffde59;
+        text-align: left;
+      }
+      .dish-card .blurb {
+        margin: 0.5rem 0 1.25rem;
+        font-size: 0.95rem;
+        line-height: 1.45;
+        text-align: left;
+      }
+      .dish-card h3 {
+        margin: 0;
+        padding: 0.3rem 0 0.4rem;
+        border: 1px solid #fff;
+        font:
+          700 1.1rem/1 'Playfair Display',
+          serif;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #ffde59;
+      }
+      .dish-card ul {
+        columns: 2;
+        margin: 0.9rem 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 0.95rem;
+        line-height: 1.8;
+        text-align: left;
+      }
+      /* keep a wrapped ingredient in one column, its second line indented past the diamond */
+      .dish-card li {
+        break-inside: avoid;
+        padding-left: 0.9em;
+        text-indent: -0.9em;
+        line-height: 1.35;
+        margin-bottom: 0.45em;
+      }
+      .dish-card li::before {
+        content: '◆ ';
+        font-size: 0.6em;
+        vertical-align: 0.25em;
+        color: #ffde59;
+      }
+      .dish-card .close {
+        position: absolute;
+        top: 0.4rem;
+        right: 0.6rem;
+        padding: 0.25rem 0.5rem;
+        border: 0;
+        background: none;
+        font-size: 2rem;
+        line-height: 1;
+        color: #ffde59;
+        cursor: pointer;
+      }
+
+      .tabbar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 10;
+        display: flex;
+        padding: 0.3rem 0 calc(0.3rem + env(safe-area-inset-bottom));
+        background: rgb(18 18 18 / 0.82);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+        backdrop-filter: blur(14px) saturate(1.4);
+        border-top: 1px solid rgb(255 255 255 / 0.12);
+      }
+      .tabbar button {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.2rem;
+        padding: 0.3rem 0;
+        border: 0;
+        background: none;
+        color: rgb(255 255 255 / 0.6);
+        font:
+          500 0.7rem/1 Poppins,
+          'Be Vietnam Pro',
+          sans-serif;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.2s;
+      }
+      .tabbar svg {
+        width: 1.6rem;
+        height: 1.6rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 0.15s;
+      }
+      .tabbar [aria-current='true'] {
+        color: #ffde59;
+        font-weight: 600;
+      }
+      .tabbar [aria-current='true'] svg {
+        stroke-width: 2.1;
+      }
+      .tabbar button:active svg {
+        transform: scale(0.86);
+      }
+      .tabbar button:focus-visible {
+        outline: 2px solid #ffde59;
+        outline-offset: -4px;
+        border-radius: 0.5rem;
+      }
+      /* keep the bottom of each slide clear of the bar */
+      @media (max-width: 767px) {
+        .swiper {
+          margin-bottom: calc(3.6rem + env(safe-area-inset-bottom));
+        }
+      }
+      @media (min-width: 768px) {
+        .tabbar {
+          display: none;
+        }
+      }
+
+      .contact {
+        position: absolute;
+        left: 5.2cqw;
+        top: 181.55cqw;
+        width: 43.35cqw;
+        height: 13.1cqw;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.1cqw;
+        border: 0.3cqw solid #fff;
+        font-style: normal;
+        font-size: 2.93cqw;
+        line-height: 1;
+        color: #ffde59;
+      }
+      .contact a {
+        color: inherit;
+        text-decoration: none;
+        /* the phone number sits left of centre in the artwork */
+        padding-right: 2.9cqw;
+        font-weight: 700;
+        font-size: 3.3cqw;
+      }
+    </style>
   </head>
   <body>
+    <Rings />
+    <!-- shared shapes for the line decorations -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <path id="spark" d="M0-30C3-3 3-3 30 0C3 3 3 3 0 30C-3 3-3 3-30 0C-3-3-3-3 0-30Z"></path>
+        <path id="star" d="M0-64C1-1 1-1 64 0C1 1 1 1 0 64C-1 1-1 1-64 0C-1-1-1-1 0-64Z"></path>
+      </defs>
+      <symbol id="burst" viewBox="0 0 400 500">
+        <g fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round">
+          <path transform="translate(330 200) rotate(-11)" d="M0 0C-30-87-30-158 0-158C30-158 30-87 0 0Z"></path>
+          <path transform="translate(273 228) rotate(-33)" d="M0 0C-30-94-30-171 0-171C30-171 30-94 0 0Z"></path>
+          <path transform="translate(238 270) rotate(-63)" d="M0 0C-30-91-30-166 0-166C30-166 30-91 0 0Z"></path>
+          <path transform="translate(222 330) rotate(-87)" d="M0 0C-30-95-30-172 0-172C30-172 30-95 0 0Z"></path>
+          <path transform="translate(225 392) rotate(-107)" d="M0 0C-30-88-30-160 0-160C30-160 30-88 0 0Z"></path>
+        </g>
+      </symbol>
+      <symbol id="frame" viewBox="0 0 2000 650">
+        <g fill="none" stroke="#d4d4d4" stroke-width="4">
+          <path d="M361 31H31V369M331 60H57V350M1639 31H1969V369M1669 60H1943V350"></path>
+          <path stroke="#fff" d="M59 406H380M1620 416H1940"></path>
+          <use href="#star" x="371" y="219" stroke-width="1.6"></use>
+          <use href="#star" transform="translate(297 290) scale(.5)" stroke-width="3.2"></use>
+          <use href="#star" x="1614" y="229" stroke-width="1.6"></use>
+          <use href="#star" transform="translate(1687 300) scale(.5)" stroke-width="3.2"></use>
+        </g>
+        <g fill="#d4d4d4">
+          <use href="#spark" x="361" y="31"></use>
+          <use href="#spark" x="31" y="369"></use>
+          <use href="#spark" x="1639" y="31"></use>
+          <use href="#spark" x="1969" y="369"></use>
+          <circle cx="59" cy="406" r="8" fill="#fff"></circle>
+          <circle cx="1940" cy="416" r="8" fill="#fff"></circle>
+          <path fill="#fff" d="M391 406l-15-8v16zM1609 416l15-8v16z"></path>
+        </g>
+      </symbol>
+    </svg>
+
     <!-- Slider main container -->
     <div class="swiper">
-      <!-- Additional required wrapper -->
       <div class="swiper-wrapper">
-        <!-- Slides -->
-        <div class="swiper-slide">
-          <img src="/images/demo2/1.avif" alt="appertizer" />
-        </div>
-        <div class="swiper-slide">
-          <img src="/images/demo2/2.avif" alt="main" />
-        </div>
-        <div class="swiper-slide">
-          <img src="/images/demo2/3.avif" alt="dessert" />
-        </div>
+        {
+          sections.map((s, i) => {
+            const Brand = i ? 'p' : 'h1';
+            return (
+              <div class="swiper-slide">
+                <div class="canvas">
+                  <svg class="frame" viewBox="0 0 2000 650" aria-hidden="true">
+                    <use href="#frame" />
+                  </svg>
+                  <Brand class="brand">Quán Việt</Brand>
+                  {i === 0 && (
+                    <svg class="burst" viewBox="0 0 400 500" style="left:6.5cqw;top:36cqw" aria-hidden="true">
+                      <use href="#burst" />
+                    </svg>
+                  )}
+                  {i === 2 && (
+                    <svg
+                      class="burst"
+                      viewBox="0 0 400 500"
+                      style="left:69.4cqw;top:31.95cqw;transform:scaleX(-1) rotate(8deg)"
+                      aria-hidden="true"
+                    >
+                      <use href="#burst" />
+                    </svg>
+                  )}
+                  <figure class="dish" style="--d:54cqw;left:23.85cqw;top:39.85cqw">
+                    <img src={src(s.hero[0])} alt={s.hero[1]} />
+                    <svg class="ring" aria-hidden="true">
+                      <use href="#ring-hero" />
+                    </svg>
+                    {dishByPhoto[s.hero[0]] && <button {...opener(dishByPhoto[s.hero[0]])} />}
+                  </figure>
+                  <section class="menu" style="left:7.65cqw;top:107.7cqw;width:86.8cqw">
+                    <h2>{s.title}</h2>
+                    <ul>
+                      {s.items.map(([name, price, text], j) => (
+                        <li style={nudge(s.rows.slide[j])}>
+                          <h3>{name}</h3>
+                          <p>
+                            {String(text)
+                              .split('\n')
+                              .map((line, k) => (
+                                <Fragment>
+                                  {k > 0 && <br />}
+                                  {line}
+                                </Fragment>
+                              ))}
+                          </p>
+                          <span class="price">${price}</span>
+                          {details[String(name)] && <button {...opener(String(name))} />}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                  <figure class="dish side" style="--d:30.3cqw;left:14.35cqw;top:212.95cqw">
+                    <img src={src(s.sides[0][0])} alt={s.sides[0][1]} />
+                    <svg class="ring" aria-hidden="true">
+                      <use href="#ring-side" />
+                    </svg>
+                    {dishByPhoto[s.sides[0][0]] && <button {...opener(dishByPhoto[s.sides[0][0]])} />}
+                  </figure>
+                  <figure class="dish side" style="--d:30.8cqw;left:56.1cqw;top:212.25cqw">
+                    <img src={src(s.sides[1][0])} alt={s.sides[1][1]} />
+                    <svg class="ring" aria-hidden="true">
+                      <use href="#ring-side" />
+                    </svg>
+                    {dishByPhoto[s.sides[1][0]] && <button {...opener(dishByPhoto[s.sides[1][0]])} />}
+                  </figure>
+                </div>
+              </div>
+            );
+          })
+        }
       </div>
-      <!-- Pagination -->
-      <div class="swiper-pagination"></div>
     </div>
+    <!-- app-style bottom tab bar for the phone slides; the script keeps it in step with swipes -->
+    <nav class="tabbar" aria-label="Menu sections">
+      <button type="button" aria-current="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="13" width="18" height="5.5" rx="2.75"></rect>
+          <rect x="6.5" y="7.5" width="11" height="5.5" rx="2.75"></rect>
+          <path d="M9 13.5l-1.5 4.5M14 13.5l-1.5 4.5M11.5 8l-1.3 4.5M1.5 21h21"></path>
+        </svg>
+        Appetizers
+      </button>
+      <button type="button" aria-current="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2.5 12h19a9.5 8 0 0 1-19 0zM9 21.5h6M12.5 12l5.5-9.5M16 12l5.5-8"></path>
+        </svg>
+        Main
+      </button>
+      <button type="button" aria-current="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7.5 10.5 12 21.5l4.5-11M6.25 10.5a5.75 5.75 0 0 1 11.5 0z"></path>
+        </svg>
+        Dessert
+      </button>
+    </nav>
+
+    <!-- Full menu for larger screens -->
     <div class="image-container">
-      <!-- Full menu image for larger screens -->
       <div class="responsive-image">
-        <picture>
-          <source srcset="/images/demo2/full-menu.avif" media="(min-width: 768px)" />
-          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Full Menu" />
-        </picture>
+        <div class="canvas">
+          <svg class="frame" viewBox="0 0 2000 4000" aria-hidden="true">
+            <g fill="none" stroke="#d4d4d4" stroke-width="4">
+              <path
+                d="M380 69H53V400M349 96H80V373M1643 69H1971V400M1671 96H1947V373M53 3607V3943H383M80 3631V3916H353M1944 3596V3929H1616M1917 3617V3903H1647"
+              ></path>
+              <path stroke="#fff" d="M209 441H524M1502 441H1820"></path>
+              <use href="#star" x="517" y="260" stroke-width="1.6"></use>
+              <use href="#star" transform="translate(447 327) scale(.5)" stroke-width="3.2"></use>
+              <use href="#star" x="1493" y="251" stroke-width="1.6"></use>
+              <use href="#star" transform="translate(1571 324) scale(.5)" stroke-width="3.2"></use>
+            </g>
+            <g fill="#d4d4d4">
+              <use href="#spark" x="380" y="69"></use>
+              <use href="#spark" x="53" y="400"></use>
+              <use href="#spark" x="1643" y="69"></use>
+              <use href="#spark" x="1971" y="400"></use>
+              <use href="#spark" x="53" y="3607"></use>
+              <use href="#spark" x="383" y="3943"></use>
+              <use href="#spark" x="1944" y="3596"></use>
+              <use href="#spark" x="1616" y="3929"></use>
+              <circle cx="209" cy="441" r="8" fill="#fff"></circle>
+              <circle cx="1820" cy="441" r="8" fill="#fff"></circle>
+              <path fill="#fff" d="M533 441l-15-8v16zM1493 441l15-8v16z"></path>
+            </g>
+          </svg>
+          <h1 class="brand">Quán Việt</h1>
+          <svg class="burst" viewBox="0 0 400 500" style="left:3.68cqw;top:33.15cqw" aria-hidden="true">
+            <use href="#burst"></use>
+          </svg>
+          <svg
+            class="burst"
+            viewBox="0 0 400 500"
+            style="left:89.62cqw;top:33.15cqw;transform:scaleX(-1)"
+            aria-hidden="true"
+          >
+            <use href="#burst"></use>
+          </svg>
+          {
+            sections.map((s, i) => (
+              <figure
+                class="dish"
+                style={`--d:${wideHeroes[i][2]}cqw;left:${wideHeroes[i][0]}cqw;top:${wideHeroes[i][1]}cqw`}
+              >
+                <img src={src(s.hero[0])} alt={s.hero[1]} />
+                <svg class="ring" aria-hidden="true">
+                  <use href="#ring-hero" />
+                </svg>
+                {dishByPhoto[s.hero[0]] && <button {...opener(dishByPhoto[s.hero[0]])} />}
+              </figure>
+            ))
+          }
+          {
+            sections.map((s) => (
+              <section class="menu" style={s.wide}>
+                <h2>{s.title}</h2>
+                <ul>
+                  {s.items.map(([name, price, text, wide], j) => (
+                    <li style={nudge(s.rows.wide[j])}>
+                      <h3>{name}</h3>
+                      <p>
+                        {String(wide ?? text)
+                          .split('\n')
+                          .map((line, k) => (
+                            <Fragment>
+                              {k > 0 && <br />}
+                              {line}
+                            </Fragment>
+                          ))}
+                      </p>
+                      <span class="price">${price}</span>
+                      {details[String(name)] && <button {...opener(String(name))} />}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          }
+          {
+            sections
+              .flatMap((s) => s.sides)
+              .map(([name, alt], i) => (
+                <figure
+                  class="dish side"
+                  style={`--d:${wideSides[i][2]}cqw;left:${wideSides[i][0]}cqw;top:${wideSides[i][1]}cqw`}
+                >
+                  <img src={src(name)} alt={alt} />
+                  <svg class="ring" aria-hidden="true">
+                    <use href="#ring-side" />
+                  </svg>
+                  {dishByPhoto[name] && <button {...opener(dishByPhoto[name])} />}
+                </figure>
+              ))
+          }
+          <address class="contact">
+            <a href="tel:+1234567890">+123-456-7890</a>
+            123 Street, Vancouver, BC
+          </address>
+        </div>
       </div>
     </div>
+
+    {
+      dishCards.map(([name, price]) => {
+        const d = details[String(name)];
+        return (
+          <dialog class="dish-card" id={d.id} aria-labelledby={`${d.id}-name`}>
+            <div>
+              <span class="handle" aria-hidden="true" />
+              <button class="close" type="button" aria-label="Close">
+                ×
+              </button>
+              {d.photo && (
+                <figure class="dish" style="--d:min(60vw, 15rem)">
+                  <img src={src(d.photo)} alt={photoAlt[d.photo]} loading="lazy" />
+                  <svg class="ring" aria-hidden="true">
+                    <use href="#ring-hero" />
+                  </svg>
+                </figure>
+              )}
+              <h2 id={`${d.id}-name`}>
+                {name}
+                <span>${price}</span>
+              </h2>
+              <p class="blurb">{d.blurb}</p>
+              <h3>Ingredients</h3>
+              <ul>
+                {d.ingredients.map((x) => (
+                  <li>{x}</li>
+                ))}
+              </ul>
+            </div>
+          </dialog>
+        );
+      })
+    }
+
+    <script is:inline>
+      // Dish cards behave like an app sheet: each open adds a history entry, so the phone's back button closes it,
+      // and every other way of closing (×, backdrop, Esc, swipe down) goes through history.back() too.
+      const openCard = () => document.querySelector('.dish-card[open]');
+      const shut = (d) => {
+        if (!d || d.classList.contains('closing')) return;
+        d.style.transform = '';
+        d.classList.add('closing');
+        setTimeout(() => {
+          d.close();
+          d.classList.remove('closing');
+        }, 300);
+      };
+      const dismiss = () => (history.state && history.state.dish ? history.back() : shut(openCard()));
+      addEventListener('popstate', () => shut(openCard()));
+
+      document.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-dish]');
+        if (row) {
+          document.getElementById(row.dataset.dish).showModal();
+          history.pushState({ dish: row.dataset.dish }, '');
+        } else if (e.target.closest('.dish-card .close') || e.target.classList.contains('dish-card')) dismiss();
+      });
+
+      document.querySelectorAll('.dish-card').forEach((d) => {
+        d.addEventListener('cancel', (e) => {
+          e.preventDefault();
+          dismiss();
+        });
+        // drag down from the top of the sheet to close; a short drag springs back
+        let startY = 0;
+        let dy = 0;
+        let dragging = false;
+        d.addEventListener(
+          'touchstart',
+          (e) => {
+            startY = e.touches[0].clientY;
+            dy = 0;
+            dragging = d.scrollTop <= 0;
+          },
+          { passive: true }
+        );
+        d.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!dragging) return;
+            dy = Math.max(0, e.touches[0].clientY - startY);
+            if (!dy) return;
+            e.preventDefault();
+            d.style.transition = 'none';
+            d.style.transform = `translateY(${dy}px)`;
+          },
+          { passive: false }
+        );
+        d.addEventListener('touchend', () => {
+          if (!dragging) return;
+          dragging = false;
+          d.style.transition = '';
+          if (dy > 90) dismiss();
+          else d.style.transform = '';
+        });
+      });
+    </script>
     <script is:inline src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <script is:inline>
-      var menu = ['Appetizers', 'Main', 'Dessert'];
+      const tabs = document.querySelectorAll('.tabbar button');
       const swiper = new Swiper('.swiper', {
-        pagination: {
-          el: '.swiper-pagination',
-          bulletClass: 'swiper-pagination-bullet',
-          bulletActiveClass: 'swiper-pagination-bullet-active',
-          clickable: true,
-          renderBullet: function (index, className) {
-            return '<span class="' + className + '">' + menu[index] + '</span>';
-          },
+        on: {
+          slideChange: (s) => tabs.forEach((t, i) => t.setAttribute('aria-current', i === s.activeIndex)),
         },
       });
+      // like an app: tapping the tab you are on scrolls back to the top
+      tabs.forEach((t, i) =>
+        t.addEventListener('click', () =>
+          i === swiper.activeIndex ? document.body.scrollTo({ top: 0, behavior: 'smooth' }) : swiper.slideTo(i)
+        )
+      );
     </script>
   </body>
 </html>

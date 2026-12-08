@@ -23,6 +23,8 @@ const whenExternalScripts = (items: (() => AstroIntegration) | (() => AstroInteg
 
 export default defineConfig({
   output: 'static',
+  // the dev toolbar floats over the demo2 bottom tab bar when testing on a phone
+  devToolbar: { enabled: false },
 
   integrations: [
     tailwind({
